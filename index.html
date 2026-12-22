@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bus Fare Splitter</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; margin: 0; min-height: 100vh; color: #fff; background: #000; }
+  .blob { position: fixed; width: 70vmax; height: 70vmax; border-radius: 50%; z-index: -1;
+          filter: blur(50px); opacity: .35; animation: float 12s ease-in-out infinite alternate; }
+  .a { background: #00e676; top: -30vmax; left: -25vmax; }
+  .b { background: #00a152; bottom: -30vmax; right: -25vmax; animation-delay: -5s; }
+  .c { background: #00c853; top: 35%; left: 30%; width: 40vmax; height: 40vmax; animation-duration: 9s; }
+  @keyframes float { to { transform: translate(15vmax, 10vmax) scale(1.25); border-radius: 35% 65%; } }
+  .glass, li { background: linear-gradient(135deg, #ffffff38, #ffffff0d);
+          backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+          border: 1px solid #00e67655; box-shadow: inset 0 1px 1px #ffffffaa, 0 12px 32px #0005; }
+  .glass { max-width: 24rem; margin: 1rem auto; padding: 1.3rem; border-radius: 2rem; animation: rise .8s cubic-bezier(.2,1.4,.4,1); }
+  h1 { margin-top: 0; }
+  input, button { font: inherit; color: #fff; padding: .7rem 1rem; box-sizing: border-box; border-radius: 99px; border: 1px solid #00e67655; }
+  input { width: 100%; min-width: 0; background: #0003; }
+  input::placeholder { color: #ffffffb0; }
+  input:focus, button:focus-visible { outline: 3px solid #00e676; }
+  .row { display: flex; gap: .5rem; margin: .6rem 0; animation: rise .5s cubic-bezier(.2,1.4,.4,1); }
+  button { cursor: pointer; margin: .3rem .2rem; background: #ffffff2e; box-shadow: inset 0 1px 2px #fff9; transition: transform .3s cubic-bezier(.2,2,.4,1); }
+  button:active { transform: scale(.9); }
+  ul { list-style: none; padding: 0; }
+  li { padding: .9rem 1.2rem; margin: .5rem 0; border-radius: 1.2rem; animation: rise .6s cubic-bezier(.2,1.4,.4,1) backwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(30px) scale(.9); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  h1 { border-bottom: 3px solid #00e676; padding-bottom: .5rem; }
+  h2, li { color: #b9ffd8; }
+  button[onclick="split()"] { background: #00e676; color: #000; font-weight: 700; animation: glow 2s ease-in-out infinite alternate; }
+  @keyframes glow { to { box-shadow: 0 0 28px #00e676; } }
+</style>
+</head>
+<body>
+<div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
+<main class="glass">
+<h1>Bus Fare Splitter</h1>
+<p>Everyone gets on together. People who travel farther pay more.</p>
+
+<label>Total fare for the group (₹)
+  <input id="fare" type="number" min="0">
+</label>
+
+<h2>Friends</h2>
+<div id="friends"></div>
+<button onclick="addFriend()">Add friend</button>
+<button onclick="split()">Split fare</button>
+<ul id="result" aria-live="polite"></ul>
+</main>
+
+<script>
+// Adds one row with a name box and a distance box
+function addFriend() {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.innerHTML = '<input class="name" placeholder="Name">' +
+                  '<input class="km" type="number" min="0" placeholder="Km travelled">';
+  document.getElementById("friends").appendChild(row);
+}
+
+function split() {
+  const fare = Number(document.getElementById("fare").value);
+  const result = document.getElementById("result");
+  result.textContent = "";
+
+  // Read every row that has a distance above 0
+  const people = [];
+  document.querySelectorAll(".row").forEach(function (row, i) {
+    const name = row.querySelector(".name").value || "Friend " + (i + 1);
+    const km = Number(row.querySelector(".km").value);
+    if (km > 0) people.push({ name: name, km: km, pay: 0 });
+  });
+
+  if (fare <= 0 || people.length === 0) {
+    result.textContent = "Enter the fare and at least one distance.";
+    return;
+  }
+
+  // Shortest trip first, so people leave the bus in order
+  people.sort(function (a, b) { return a.km - b.km; });
+  const longest = people[people.length - 1].km;
+
+  // Split each part of the journey among those still on the bus
+  let previous = 0;
+  people.forEach(function (person, i) {
+    const partCost = fare * (person.km - previous) / longest;
+    const onBoard = people.slice(i);
+    onBoard.forEach(function (p) { p.pay += partCost / onBoard.length; });
+    previous = person.km;
+  });
+
+  people.forEach(function (p) {
+    const item = document.createElement("li");
+    item.textContent = p.name + " pays ₹" + p.pay.toFixed(2);
+    item.style.animationDelay = result.children.length * 0.12 + "s";
+    result.appendChild(item);
+  });
+}
+
+addFriend();
+addFriend();
+</script>
+</body>
+</html>
